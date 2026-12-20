@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { LayoutDashboard, Plus, Moon, Sun, Scale, Menu, LogOut, UserCircle, Settings } from 'lucide-react';
+import { LayoutDashboard, Plus, Moon, Sun, Scale, Menu, LogOut, UserCircle, Settings, BookOpen } from 'lucide-react';
 import { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -33,6 +33,9 @@ export default function Header() {
       </Button>
       <Button variant={location.pathname === '/settings' ? 'default' : 'ghost'} size="sm" asChild onClick={onClick}>
         <Link to="/settings"><Settings className="me-1 h-4 w-4" />{t('nav.settings')}</Link>
+      </Button>
+      <Button variant={location.pathname === '/manual' ? 'default' : 'ghost'} size="sm" asChild onClick={onClick}>
+        <Link to="/manual"><BookOpen className="me-1 h-4 w-4" />Manual</Link>
       </Button>
     </>
   );

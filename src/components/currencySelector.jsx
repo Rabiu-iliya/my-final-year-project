@@ -2,11 +2,11 @@ import { useCurrency } from "../context/currencyContext";
 import { currencies } from "../config/currencies";
 
 const CurrencySelector = () => {
-  const { currency, changeCurrency } = useCurrency();
+  const { currency, countryCode, changeCurrency } = useCurrency();
 
   return (
     <select
-      value={currency?.code}
+      value={countryCode}
       onChange={(e) => changeCurrency(e.target.value)}
     >
       {Object.entries(currencies).map(([country, data]) => (
