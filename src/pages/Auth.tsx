@@ -3,7 +3,6 @@ import { useNavigate, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
-import { lovable } from '@/integrations/lovable';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -84,16 +83,14 @@ export default function Auth() {
 
   const handleOAuth = async (provider: 'google' | 'apple') => {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: window.location.origin,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/` },
     });
-    if (result.error) {
+    if (error) {
       setBusy(false);
-      toast.error(result.error.message || `${provider} sign-in failed`);
-      return;
+      toast.error(error.message || `${provider} sign-in failed`);
     }
-    if (result.redirected) return;
-    navigate('/');
   };
 
   return (

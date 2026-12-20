@@ -18,11 +18,11 @@ export default function Layout() {
         <Header />
         <div className="flex flex-1 min-w-0">
           <Sidebar onOpenGadoBot={() => setGadobotOpen(true)} />
-          <main className="min-w-0 flex-1 pb-20 min-[900px]:ms-60">
+          <main className="min-w-0 flex-1 pb-20">
             <Outlet />
           </main>
         </div>
-        <footer className="min-[900px]:ms-60 border-t py-4 text-center text-xs sm:text-sm text-muted-foreground px-3">
+        <footer className="border-t py-4 text-center text-xs sm:text-sm text-muted-foreground px-3">
           © {new Date().getFullYear()} GadoPro — Islamic Inheritance Distribution
         </footer>
         <GadoBot open={gadobotOpen} onOpenChange={setGadobotOpen} />

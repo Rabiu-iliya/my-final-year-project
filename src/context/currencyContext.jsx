@@ -34,7 +34,7 @@ export const CurrencyProvider = ({ children }) => {
   };
 
   return (
-    <CurrencyContext.Provider value={{ currency, changeCurrency }}>
+    <CurrencyContext.Provider value={{ currency, countryCode, changeCurrency }}>
       {children}
     </CurrencyContext.Provider>
   );

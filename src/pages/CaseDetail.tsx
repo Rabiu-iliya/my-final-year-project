@@ -145,7 +145,7 @@ export default function CaseDetail() {
                 <Input placeholder={t('heir.name')} value={newHeir.name} onChange={e => setNewHeir({ ...newHeir, name: e.target.value })} />
                 <Select value={newHeir.relationship} onValueChange={(v) => setNewHeir({ ...newHeir, relationship: v as HeirRelationship })}>
                   <SelectTrigger className="w-full sm:w-[200px]"><SelectValue /></SelectTrigger>
-                  <SelectContent>{RELATIONSHIPS.map(r => <SelectItem key={r} value={r}>{t(`heir.relationships.${r}`)}</SelectItem>)}</SelectContent>
+                  <SelectContent position="popper" side="bottom" align="start" sideOffset={4} avoidCollisions={false} className="max-h-64">{RELATIONSHIPS.map(r => <SelectItem key={r} value={r}>{t(`heir.relationships.${r}`)}</SelectItem>)}</SelectContent>
                 </Select>
                 <Button onClick={handleAddHeir}><Plus className="me-1 h-4 w-4" />{t('heir.add')}</Button>
               </div>

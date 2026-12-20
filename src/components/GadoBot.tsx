@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sparkles, Send, Loader2, Bot } from 'lucide-react';
 import { toast } from 'sonner';
+import { LogOut } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -21,6 +24,8 @@ const SUGGESTIONS = [
 
 export default function GadoBot() {
   const { t } = useTranslation();
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
@@ -125,6 +130,9 @@ export default function GadoBot() {
             GadoBot
             <span className="text-xs font-normal text-muted-foreground ms-1">{t('gadobot.subtitle')}</span>
           </SheetTitle>
+          <Button variant="ghost" size="sm" className="w-fit text-destructive hover:text-destructive" onClick={async () => { await signOut(); setOpen(false); navigate('/auth'); }}>
+            <LogOut className="me-2 h-4 w-4" />{t('auth.signOut')}
+          </Button>
         </SheetHeader>
 
         <ScrollArea className="flex-1 p-4" ref={scrollRef as any}>
