@@ -66,6 +66,15 @@ export async function addHeir(d: Pick<Heir, 'case_id' | 'name' | 'relationship'>
   if (error) throw error;
 }
 
+export async function replaceHeirs(case_id: string, heirs: Array<Pick<Heir, 'name' | 'relationship'>>) {
+  const admin_id = await uid();
+  const { error: deleteError } = await supabase.from('heirs').delete().eq('case_id', case_id);
+  if (deleteError) throw deleteError;
+  if (heirs.length === 0) return;
+  const { error } = await supabase.from('heirs').insert(heirs.map(heir => ({ ...heir, admin_id, case_id })));
+  if (error) throw error;
+}
+
 export async function deleteHeir(id: string) {
   const { error } = await supabase.from('heirs').delete().eq('id', id);
   if (error) throw error;

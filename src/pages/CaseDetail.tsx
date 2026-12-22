@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { getCase, updateCase, getHeirs, addHeir, deleteHeir, getAssets, addAsset, deleteAsset } from '@/lib/store';
+import { getCase, updateCase, getHeirs, replaceHeirs, deleteHeir, getAssets, addAsset, deleteAsset } from '@/lib/store';
 import { calculateFaraid } from '@/lib/faraid';
 import { exportPDF, exportExcel } from '@/lib/export';
 import { InheritanceCase, Heir, Asset, HeirRelationship, AssetType, FaraidResult } from '@/lib/types';
@@ -13,18 +13,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ArrowLeft, Plus, Trash2, Calculator, Users, Landmark, PieChart, Download, FileText, FileSpreadsheet, Loader2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Calculator, Users, Landmark, PieChart, Download, FileText, FileSpreadsheet, Loader2, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
-const RELATIONSHIPS: HeirRelationship[] = [
-  'husband', 'wife', 'son', 'daughter', 'father', 'mother',
-  'grandfather', 'grandmother', 'brother', 'sister',
-  'half_brother_paternal', 'half_sister_paternal',
-  'half_brother_maternal', 'half_sister_maternal',
-  'grandson', 'granddaughter', 'uncle', 'nephew',
-];
 const ASSET_TYPES: AssetType[] = ['money', 'property', 'land', 'valuables'];
+const STEPS = ['heirs', 'assets', 'calculation'] as const;
+const COUNT_RELATIONSHIPS: HeirRelationship[] = [
+  'husband', 'wife', 'son', 'daughter', 'father', 'mother', 'grandfather', 'grandmother',
+  'brother', 'sister', 'half_brother_paternal', 'half_sister_paternal',
+  'half_brother_maternal', 'half_sister_maternal', 'grandson', 'granddaughter', 'uncle', 'nephew',
+];
 
 export default function CaseDetail() {
   const { t } = useTranslation();
@@ -33,10 +32,15 @@ export default function CaseDetail() {
   const [caseData, setCaseData] = useState<InheritanceCase | null>(null);
   const [heirs, setHeirs] = useState<Heir[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
-  const [newHeir, setNewHeir] = useState({ name: '', relationship: 'son' as HeirRelationship });
   const [newAsset, setNewAsset] = useState({ type: 'money' as AssetType, description: '', value: 0 });
   const [result, setResult] = useState<FaraidResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [step, setStep] = useState<typeof STEPS[number]>('heirs');
+  const [counts, setCounts] = useState<Record<HeirRelationship, number>>({
+    husband: 0, wife: 0, son: 0, daughter: 0, father: 0, mother: 0, grandfather: 0, grandmother: 0,
+    brother: 0, sister: 0, half_brother_paternal: 0, half_sister_paternal: 0,
+    half_brother_maternal: 0, half_sister_maternal: 0, grandson: 0, granddaughter: 0, uncle: 0, nephew: 0,
+  });
 
   const load = async () => {
     if (!id) return;
@@ -44,7 +48,15 @@ export default function CaseDetail() {
       const c = await getCase(id);
       if (!c) { navigate('/'); return; }
       setCaseData(c);
-      setHeirs(await getHeirs(id));
+      const savedHeirs = await getHeirs(id);
+      setHeirs(savedHeirs);
+      setCounts(previous => {
+        const next = { ...previous };
+        COUNT_RELATIONSHIPS.forEach(relationship => {
+          next[relationship] = savedHeirs.filter(heir => heir.relationship === relationship).length;
+        });
+        return next;
+      });
       setAssets(await getAssets(id));
     } catch (e: any) {
       toast.error(e.message);
@@ -55,17 +67,35 @@ export default function CaseDetail() {
 
   const totalAssetValue = useMemo(() => assets.reduce((s, a) => s + a.value, 0), [assets]);
 
-  const handleAddHeir = async () => {
-    if (!id || !newHeir.name.trim()) return;
+  const saveFamily = async () => {
+    if (!id) return false;
     try {
-      await addHeir({ case_id: id, ...newHeir });
+      const family: Array<{ name: string; relationship: HeirRelationship }> = [];
+      for (const relationship of COUNT_RELATIONSHIPS) {
+        for (let index = 0; index < counts[relationship]; index++) {
+          family.push({ name: `${t(`heir.relationships.${relationship}`)} ${index + 1}`, relationship });
+        }
+      }
+      await replaceHeirs(id, family);
       setHeirs(await getHeirs(id));
-      setNewHeir({ name: '', relationship: 'son' });
-    } catch (e: any) { toast.error(e.message); }
+      toast.success('Family information saved');
+      return true;
+    } catch (e: any) { toast.error(e.message); return false; }
   };
 
   const handleRemoveHeir = async (heirId: string) => {
-    try { await deleteHeir(heirId); if (id) setHeirs(await getHeirs(id)); }
+    try {
+      await deleteHeir(heirId);
+      if (id) {
+        const remaining = await getHeirs(id);
+        setHeirs(remaining);
+        setCounts(previous => {
+          const next = { ...previous };
+          COUNT_RELATIONSHIPS.forEach(relationship => { next[relationship] = remaining.filter(heir => heir.relationship === relationship).length; });
+          return next;
+        });
+      }
+    }
     catch (e: any) { toast.error(e.message); }
   };
 
@@ -130,7 +160,7 @@ export default function CaseDetail() {
         </DropdownMenu>
       </div>
 
-      <Tabs defaultValue="heirs" className="space-y-4">
+      <Tabs value={step} onValueChange={value => setStep(value as typeof step)} className="space-y-4">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="heirs" className="text-xs sm:text-sm"><Users className="me-1 h-4 w-4" /><span className="hidden sm:inline">{t('heir.title')}</span><span className="sm:hidden">{heirs.length}</span></TabsTrigger>
           <TabsTrigger value="assets" className="text-xs sm:text-sm"><Landmark className="me-1 h-4 w-4" /><span className="hidden sm:inline">{t('asset.title')}</span><span className="sm:hidden">{assets.length}</span></TabsTrigger>
@@ -141,14 +171,14 @@ export default function CaseDetail() {
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Users className="h-5 w-5" />{t('heir.title')}</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2 sm:gap-3">
-                <Input placeholder={t('heir.name')} value={newHeir.name} onChange={e => setNewHeir({ ...newHeir, name: e.target.value })} />
-                <Select value={newHeir.relationship} onValueChange={(v) => setNewHeir({ ...newHeir, relationship: v as HeirRelationship })}>
-                  <SelectTrigger className="w-full sm:w-[200px]"><SelectValue /></SelectTrigger>
-                  <SelectContent position="popper" side="bottom" align="start" sideOffset={4} avoidCollisions={false} className="max-h-64">{RELATIONSHIPS.map(r => <SelectItem key={r} value={r}>{t(`heir.relationships.${r}`)}</SelectItem>)}</SelectContent>
-                </Select>
-                <Button onClick={handleAddHeir}><Plus className="me-1 h-4 w-4" />{t('heir.add')}</Button>
+              <p className="text-sm text-muted-foreground">Enter how many relatives of each type are alive. Leave absent relatives at zero. Names are optional for calculating shares.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {COUNT_RELATIONSHIPS.map(relationship => <div key={relationship} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <Label htmlFor={`count-${relationship}`}>{t(`heir.relationships.${relationship}`)}</Label>
+                  <Input id={`count-${relationship}`} className="w-24" type="number" min="0" max="99" value={counts[relationship]} onChange={event => setCounts({ ...counts, [relationship]: Math.max(0, Math.min(99, Number(event.target.value) || 0)) })} />
+                </div>)}
               </div>
+              <Button variant="outline" onClick={saveFamily}><Check className="me-2 h-4 w-4" />Save family information</Button>
 
               {heirs.length === 0 ? (
                 <p className="text-center py-8 text-sm text-muted-foreground">{t('heir.noHeirs')}</p>
@@ -165,7 +195,7 @@ export default function CaseDetail() {
                     <TableBody>
                       {heirs.map(h => (
                         <TableRow key={h.id}>
-                          <TableCell className="font-medium">{h.name}</TableCell>
+                          <TableCell className="font-medium">{t(`heir.relationships.${h.relationship}`)} {heirs.filter(item => item.relationship === h.relationship).indexOf(h) + 1}</TableCell>
                           <TableCell>{t(`heir.relationships.${h.relationship}`)}</TableCell>
                           <TableCell>
                             <Button variant="ghost" size="icon" onClick={() => handleRemoveHeir(h.id)}>
@@ -291,6 +321,10 @@ export default function CaseDetail() {
           </Card>
         </TabsContent>
       </Tabs>
+      <div className="flex justify-between gap-3 border-t pt-4">
+        <Button variant="outline" disabled={step === STEPS[0]} onClick={() => setStep(STEPS[Math.max(0, STEPS.indexOf(step) - 1)])}><ChevronLeft className="me-1 h-4 w-4" />Back</Button>
+        {step !== 'calculation' ? <Button onClick={async () => { if (step === 'heirs' && !await saveFamily()) return; setStep(STEPS[STEPS.indexOf(step) + 1]); }}><span>Next</span><ChevronRight className="ms-1 h-4 w-4" /></Button> : <Button onClick={handleCalculate} disabled={heirs.length === 0}><Check className="me-1 h-4 w-4" />Finish calculation</Button>}
+      </div>
     </div>
   );
 }

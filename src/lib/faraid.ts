@@ -210,6 +210,7 @@ export function calculateFaraid(heirs: Heir[], totalEstate: number): FaraidResul
   for (const heir of heirs) {
     const share = shares.get(heir.id);
     const fraction = share?.fraction ?? 0;
+    if (fraction <= 0) continue;
     const amount = Math.round(fraction * totalEstate * 100) / 100;
 
     result.heirs.push({
