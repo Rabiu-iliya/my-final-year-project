@@ -17,7 +17,7 @@ export default function Sidebar() {
   const { signOut } = useAuth();
 
   return (
-    <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 self-start border-e border-sidebar-border bg-sidebar text-sidebar-foreground min-[900px]:flex">
+    <aside className="fixed start-0 top-16 bottom-0 z-30 hidden w-60 border-e border-sidebar-border bg-sidebar text-sidebar-foreground min-[900px]:flex">
       <div className="flex h-full w-full flex-col gap-7 overflow-y-auto p-4">
         <div className="flex items-center gap-3 rounded-xl border border-sidebar-border bg-card/70 px-3 py-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">

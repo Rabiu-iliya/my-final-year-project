@@ -13,7 +13,7 @@ export default function Layout() {
         <Header />
         <div className="flex flex-1 min-w-0">
           <Sidebar />
-          <main className="min-w-0 flex-1 pb-20">
+          <main className="min-w-0 flex-1 pb-20 min-[900px]:ms-60">
             <Outlet />
           </main>
         </div>
