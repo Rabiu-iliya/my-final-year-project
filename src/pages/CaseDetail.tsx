@@ -35,6 +35,7 @@ export default function CaseDetail() {
   const [newAsset, setNewAsset] = useState({ type: 'money' as AssetType, description: '', value: 0 });
   const [result, setResult] = useState<FaraidResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [step, setStep] = useState<typeof STEPS[number]>('heirs');
   const [counts, setCounts] = useState<Record<HeirRelationship, number>>({
     husband: 0, wife: 0, son: 0, daughter: 0, father: 0, mother: 0, grandfather: 0, grandmother: 0,
@@ -45,8 +46,12 @@ export default function CaseDetail() {
   const load = async () => {
     if (!id) return;
     try {
+      setLoadError(null);
       const c = await getCase(id);
-      if (!c) { navigate('/'); return; }
+      if (!c) {
+        setLoadError('This case could not be found. It may not have been saved or you may not have access to it.');
+        return;
+      }
       setCaseData(c);
       const savedHeirs = await getHeirs(id);
       setHeirs(savedHeirs);
@@ -60,6 +65,7 @@ export default function CaseDetail() {
       setAssets(await getAssets(id));
     } catch (e: any) {
       toast.error(e.message);
+      setLoadError(e.message || 'Unable to load this case. Check your connection and try again.');
     } finally { setLoading(false); }
   };
 
@@ -138,7 +144,20 @@ export default function CaseDetail() {
   };
 
   if (loading) return <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
-  if (!caseData) return null;
+  if (loadError || !caseData) return (
+    <div className="container max-w-xl py-12 px-4">
+      <Card>
+        <CardHeader><CardTitle>Unable to open case</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">{loadError || 'The case could not be loaded.'}</p>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => navigate('/')}>Return to cases</Button>
+            <Button onClick={() => { setLoading(true); void load(); }}>Try again</Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
 
   return (
     <div className="container py-4 sm:py-8 px-3 sm:px-6 space-y-4 sm:space-y-6">
